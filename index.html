@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudhakar&#10084;&#65039;WedPlan — Smart Wedding Planner</title>
+  <meta name="description" content="Sudhakar&#10084;&#65039;WedPlan — your all-in-one smart wedding planner. Track budget, manage vendors, log expenses, and plan your perfect day." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  
+  <!-- Export Libraries -->
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+  <!-- AUTH OVERLAY -->
+  <div id="auth-overlay" class="auth-overlay active">
+    <div class="auth-bg-anim">
+      <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span class="logo-icon">💍</span>
+        <span class="logo-text">Sudhakar <span class="brand-accent">&#10084;&#65039; WedPlan</span></span>
+      </div>
+      <p class="auth-tagline">Plan your perfect wedding, effortlessly.</p>
+
+      <div id="login-form" class="auth-form active">
+        <h2>Welcome Back</h2>
+        <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com" /></div>
+        <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••" /></div>
+        <button class="btn-primary full-width" onclick="handleLogin()">Sign In</button>
+        <p class="auth-switch">No account? <a href="#" onclick="switchAuth('register')">Create one</a></p>
+        <p class="auth-switch"><a href="#" onclick="loginDemo()">🎯 Try Demo Account</a></p>
+      </div>
+
+      <div id="register-form" class="auth-form">
+        <h2>Create Account</h2>
+        <div class="form-row">
+          <div class="form-group"><label>Your Name</label><input type="text" id="reg-name" placeholder="Sudhakar" /></div>
+          <div class="form-group"><label>Partner's Name</label><input type="text" id="reg-partner" placeholder="Partner" /></div>
+        </div>
+        <div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="you@example.com" /></div>
+        <div class="form-group"><label>Password</label><input type="password" id="reg-password" placeholder="••••••••" /></div>
+        <div class="form-row">
+          <div class="form-group"><label>Wedding Date</label><input type="date" id="reg-date" /></div>
+          <div class="form-group"><label>Total Budget (&#8377;)</label><input type="number" id="reg-budget" placeholder="500000" /></div>
+        </div>
+        <button class="btn-primary full-width" onclick="handleRegister()">Create Account</button>
+        <p class="auth-switch">Have an account? <a href="#" onclick="switchAuth('login')">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="app hidden">
+    <nav class="navbar">
+      <div class="nav-brand">
+        <span class="logo-icon">💍</span>
+        <span class="logo-text">Sudhakar <span class="brand-accent">&#10084;&#65039; WedPlan</span></span>
+      </div>
+      <div class="nav-links">
+        <a href="#" class="nav-link active" id="nav-dashboard" onclick="navigate('dashboard')"><span class="nav-icon">📊</span><span class="nav-label">Dashboard</span></a>
+        <a href="#" class="nav-link" id="nav-budget" onclick="navigate('budget')"><span class="nav-icon">💰</span><span class="nav-label">Budget</span></a>
+        <a href="#" class="nav-link" id="nav-vendors" onclick="navigate('vendors')"><span class="nav-icon">🏪</span><span class="nav-label">Vendors</span></a>
+        <a href="#" class="nav-link" id="nav-expenses" onclick="navigate('expenses')"><span class="nav-icon">🧾</span><span class="nav-label">Expenses</span></a>
+        <a href="#" class="nav-link" id="nav-timeline" onclick="navigate('timeline')"><span class="nav-icon">📅</span><span class="nav-label">Timeline</span></a>
+        <a href="#" class="nav-link" id="nav-guests" onclick="navigate('guests')"><span class="nav-icon">👥</span><span class="nav-label">Guests</span></a>
+      </div>
+      <div class="nav-actions">
+        <button class="btn-icon-nav" onclick="toggleExportMenu()" title="Export Data">📤</button>
+        <div class="countdown-pill" id="nav-countdown">⏳ Loading...</div>
+        <div class="user-avatar" onclick="toggleUserMenu()">S</div>
+        <div class="export-menu hidden" id="export-menu">
+          <div class="menu-title">Export Options</div>
+          <button onclick="exportToExcel()">📊 Export to Excel (.xlsx)</button>
+          <button onclick="exportToPDF()">📄 Export to PDF (.pdf)</button>
+          <button onclick="exportToImage()">🖼️ Export as Image (.png)</button>
+        </div>
+        <div class="user-menu hidden" id="user-menu">
+          <div class="user-menu-info"><span id="um-name">Sudhakar</span><small id="um-email">demo@wedplan.in</small></div>
+          <hr/>
+          <button onclick="logout()">🚪 Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <!-- DASHBOARD -->
+      <section id="page-dashboard" class="page active">
+        <div class="page-header">
+          <div><h1 id="dash-greeting">Good afternoon, Sudhakar! 👋</h1><p class="page-subtitle" id="dash-subtitle">Your wedding at a glance</p></div>
+          <button class="btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+        </div>
+        <div id="alert-banner" class="alert-banner hidden"></div>
+        <div class="stats-grid">
+          <div class="stat-card stat-total"><div class="stat-icon">&#128176;</div><div class="stat-info"><span class="stat-label">Total Budget</span><span class="stat-value" id="dash-total-budget">&#8377;0</span></div></div>
+          <div class="stat-card stat-spent"><div class="stat-icon">&#128184;</div><div class="stat-info"><span class="stat-label">Total Spent</span><span class="stat-value" id="dash-total-spent">&#8377;0</span></div></div>
+          <div class="stat-card stat-remaining"><div class="stat-icon">&#127974;</div><div class="stat-info"><span class="stat-label">Remaining</span><span class="stat-value" id="dash-remaining">&#8377;0</span></div></div>
+          <div class="stat-card stat-percent"><div class="stat-icon">&#128200;</div><div class="stat-info"><span class="stat-label">Budget Used</span><span class="stat-value" id="dash-percent">0%</span></div></div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-card"><h3>Spending by Category</h3><canvas id="pie-chart" width="260" height="260"></canvas><div class="pie-legend" id="pie-legend"></div></div>
+          <div class="chart-card wide"><h3>Budget vs Spent</h3><canvas id="bar-chart" width="500" height="260"></canvas></div>
+        </div>
+        <div class="two-col">
+          <div class="card"><h3>Recent Expenses</h3><div id="recent-expenses-list" class="mini-list"></div></div>
+          <div class="card"><h3>Upcoming Tasks</h3><div id="upcoming-tasks-list" class="mini-list"></div></div>
+        </div>
+      </section>
+
+      <!-- BUDGET -->
+      <section id="page-budget" class="page">
+        <div class="page-header">
+          <div><h1>Budget Manager</h1><p class="page-subtitle">Allocate and track per category</p></div>
+          <div class="header-actions">
+            <label style="color:var(--text-muted);font-size:.85rem;">Total Budget (&#8377;)</label>
+            <input type="number" id="total-budget-input" placeholder="500000" onchange="updateTotalBudget()" class="inline-input" />
+          </div>
+        </div>
+        <div class="tab-bar" id="category-tabs"></div>
+        <div id="category-content"></div>
+      </section>
+
+      <!-- VENDORS -->
+      <section id="page-vendors" class="page">
+        <div class="page-header">
+          <div><h1>Vendor Manager</h1><p class="page-subtitle">All your wedding vendors</p></div>
+          <button class="btn-primary" onclick="openVendorModal()">+ Add Vendor</button>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="vendor-search" placeholder="🔍 Search vendors..." oninput="renderVendors()" />
+          <select id="vendor-filter-cat" onchange="renderVendors()"><option value="">All Categories</option></select>
+          <select id="vendor-filter-status" onchange="renderVendors()">
+            <option value="">All Status</option><option value="paid">Paid</option><option value="partial">Partial</option><option value="pending">Pending</option>
+          </select>
+        </div>
+        <div class="vendors-grid" id="vendors-grid"></div>
+      </section>
+
+      <!-- EXPENSES -->
+      <section id="page-expenses" class="page">
+        <div class="page-header">
+          <div><h1>Expense Tracker</h1><p class="page-subtitle">All transactions in one place</p></div>
+          <button class="btn-primary" onclick="openExpenseModal()">+ Add Expense</button>
+        </div>
+        <div class="filter-bar">
+          <select id="exp-filter-cat" onchange="renderExpenses()"><option value="">All Categories</option></select>
+          <input type="date" id="exp-filter-from" onchange="renderExpenses()" />
+          <input type="date" id="exp-filter-to" onchange="renderExpenses()" />
+          <button class="btn-secondary" onclick="clearExpenseFilters()">Clear</button>
+        </div>
+        <div class="expense-summary-bar">
+          <span>Showing: <strong id="exp-count">0</strong> transactions</span>
+          <span>Total: <strong id="exp-total">&#8377;0</strong></span>
+        </div>
+        <div class="expense-table-wrap">
+          <table class="expense-table">
+            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Type</th><th>Amount</th><th>Actions</th></tr></thead>
+            <tbody id="expense-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TIMELINE -->
+      <section id="page-timeline" class="page">
+        <div class="page-header">
+          <div><h1>Wedding Timeline</h1><p class="page-subtitle">Task checklist & countdown</p></div>
+          <button class="btn-primary" onclick="openTaskModal()">+ Add Task</button>
+        </div>
+        <div class="countdown-hero" id="timeline-countdown"></div>
+        <div class="timeline-filters">
+          <button class="chip active" onclick="filterTasks('all',this)">All</button>
+          <button class="chip" onclick="filterTasks('pending',this)">Pending</button>
+          <button class="chip" onclick="filterTasks('done',this)">Done</button>
+        </div>
+        <div class="timeline-list" id="timeline-list"></div>
+      </section>
+
+      <!-- GUESTS -->
+      <section id="page-guests" class="page">
+        <div class="page-header">
+          <div><h1>Guest Manager</h1><p class="page-subtitle">Track RSVPs and guest details</p></div>
+          <button class="btn-primary" onclick="openGuestModal()">+ Add Guest</button>
+        </div>
+        <div class="guest-stats-row">
+          <div class="guest-stat-pill">👥 Total: <strong id="g-total">0</strong></div>
+          <div class="guest-stat-pill confirmed">✅ Confirmed: <strong id="g-confirmed">0</strong></div>
+          <div class="guest-stat-pill pending">⏳ Pending: <strong id="g-pending">0</strong></div>
+          <div class="guest-stat-pill declined">❌ Declined: <strong id="g-declined">0</strong></div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="guest-search" placeholder="🔍 Search guests..." oninput="renderGuests()" />
+          <select id="guest-filter-rsvp" onchange="renderGuests()"><option value="">All RSVPs</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option><option value="declined">Declined</option></select>
+          <select id="guest-filter-side" onchange="renderGuests()"><option value="">Both Sides</option><option value="bride">Bride Side</option><option value="groom">Groom Side</option></select>
+        </div>
+        <div class="guests-grid" id="guests-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div id="vendor-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header"><h3 id="vendor-modal-title">Add Vendor</h3><button class="modal-close" onclick="closeModal('vendor-modal')">✕</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="vendor-id" />
+        <div class="form-row">
+          <div class="form-group"><label>Vendor Name *</label><input type="text" id="v-name" placeholder="Royal Catering Co." /></div>
+          <div class="form-group"><label>Category *</label><select id="v-category"></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Phone</label><input type="tel" id="v-phone" placeholder="+91 98765 43210" /></div>
+          <div class="form-group"><label>Email</label><input type="email" id="v-email" placeholder="vendor@email.com" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Total Cost (&#8377;)</label><input type="number" id="v-total" placeholder="100000" /></div>
+          <div class="form-group"><label>Advance Paid (&#8377;)</label><input type="number" id="v-advance" placeholder="25000" /></div>
+        </div>
+        <div class="form-group"><label>Service</label><input type="text" id="v-service" placeholder="Full catering for 500 guests" /></div>
+        <div class="form-group"><label>Notes</label><textarea id="v-notes" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('vendor-modal')">Cancel</button><button class="btn-primary" onclick="saveVendor()">Save Vendor</button></div>
+    </div>
+  </div>
+
+  <div id="expense-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header"><h3>Add Expense</h3><button class="modal-close" onclick="closeModal('expense-modal')">✕</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="expense-id" />
+        <div class="form-row">
+          <div class="form-group"><label>Category *</label><select id="e-category"></select></div>
+          <div class="form-group"><label>Type</label><select id="e-type"><option value="expense">Expense</option><option value="advance">Advance</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Amount (&#8377;) *</label><input type="number" id="e-amount" placeholder="25000" /></div>
+          <div class="form-group"><label>Date *</label><input type="date" id="e-date" /></div>
+        </div>
+        <div class="form-group"><label>Description</label><input type="text" id="e-desc" placeholder="Catering advance payment" /></div>
+        <div class="form-group"><label>Vendor (optional)</label><select id="e-vendor"><option value="">-- None --</option></select></div>
+      </div>
+      <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('expense-modal')">Cancel</button><button class="btn-primary" onclick="saveExpense()">Save Expense</button></div>
+    </div>
+  </div>
+
+  <div id="task-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header"><h3>Add Task</h3><button class="modal-close" onclick="closeModal('task-modal')">✕</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="task-id" />
+        <div class="form-group"><label>Task Title *</label><input type="text" id="t-title" placeholder="Book the venue" /></div>
+        <div class="form-row">
+          <div class="form-group"><label>Due Date</label><input type="date" id="t-date" /></div>
+          <div class="form-group"><label>Priority</label><select id="t-priority"><option value="high">🔴 High</option><option value="medium">🟡 Medium</option><option value="low">🟢 Low</option></select></div>
+        </div>
+        <div class="form-group"><label>Category</label><select id="t-category"><option>Planning</option><option>Venue</option><option>Catering</option><option>Attire</option><option>Photography</option><option>Music</option><option>Decor</option><option>Other</option></select></div>
+        <div class="form-group"><label>Notes</label><textarea id="t-notes" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('task-modal')">Cancel</button><button class="btn-primary" onclick="saveTask()">Save Task</button></div>
+    </div>
+  </div>
+
+  <div id="guest-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header"><h3>Add Guest</h3><button class="modal-close" onclick="closeModal('guest-modal')">✕</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="guest-id" />
+        <div class="form-row">
+          <div class="form-group"><label>Full Name *</label><input type="text" id="g-name" placeholder="Ramesh Kumar" /></div>
+          <div class="form-group"><label>Relation</label><input type="text" id="g-relation" placeholder="Uncle" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Phone</label><input type="tel" id="g-phone" placeholder="+91 98765 43210" /></div>
+          <div class="form-group"><label>Side</label><select id="g-side"><option value="groom">Groom's Side</option><option value="bride">Bride's Side</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>RSVP Status</label><select id="g-rsvp"><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option></select></div>
+          <div class="form-group"><label>Meal Preference</label><select id="g-meal"><option value="veg">🥗 Vegetarian</option><option value="nonveg">🍖 Non-Veg</option><option value="vegan">🌿 Vegan</option><option value="jain">Jain</option></select></div>
+        </div>
+        <div class="form-group"><label>Notes</label><textarea id="g-notes" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('guest-modal')">Cancel</button><button class="btn-primary" onclick="saveGuest()">Save Guest</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
